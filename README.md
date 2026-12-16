@@ -1,33 +1,41 @@
-# ESOF401 — From Code to Production
+# ESOF401 – Deploy and Observe
 
-Software Deployment and Maintenance final assignment.
+A small Celsius-to-Fahrenheit API for learning deployment and monitoring.
 
-## Project scope
+## Run locally
 
-Proposed application: a small Python temperature conversion HTTP API with a health endpoint, structured logs, automated tests and application metrics.
+Install requirements with `python -m pip install -r requirements.txt`, run `python -m unittest discover -s tests -v`, then `python app.py`.
 
-## Planned tools
+## Run with Docker
 
-- Docker and Docker Compose — packaging and local orchestration.
-- GitHub Actions — automated build and test pipeline.
-- Prometheus — monitoring.
-- Grafana — metric visualization.
-- Grafana Loki — optional fourth-phase logging integration.
+Stop the local Flask server first. Run `docker compose up --build -d` and `docker compose ps`.
 
-## Verification milestones
+- http://localhost:8000/health
+- http://localhost:8000/convert?celsius=25
+- http://localhost:8000/convert?celsius=abc (400)
+- http://localhost:8000/fail (intentional 500)
+- http://localhost:8000/metrics
+- http://localhost:9090/targets (Prometheus)
+- http://localhost:3000 (Grafana; initial local login admin/admin, change password)
 
-- [ ] Implement and independently test the application.
-- [ ] Build and run the containerized system.
-- [ ] Verify a successful CI pipeline.
-- [ ] Generate traffic and observe real metrics and logs.
-- [ ] Document architecture, configuration and tool alternatives.
-- [ ] Verify reproducibility from a clean checkout.
-- [ ] Capture genuine evidence and complete the assignment report.
+Generate requests using the endpoints, then inspect `docker compose logs app`. In Grafana Explore select Prometheus and query `sum by (status) (api_requests_total)` or `histogram_quantile(0.95, sum by (le) (rate(api_request_duration_seconds_bucket[5m])))`.
 
-## Current status
+Stop with `docker compose down`.
 
-Planning only. No application or deployment has been verified yet. Run instructions will be added alongside verified implementation.
+## Architecture
 
-## Academic transparency
+```mermaid
+flowchart LR
+  User --> Flask
+  Flask --> Logs[Container logs]
+  Prometheus -->|Scrape metrics| Flask
+  Grafana -->|Query| Prometheus
+  GitHubActions -->|Test and build| DockerImage
+  DockerImage --> Flask
+```
 
-AI assistance was used to draft the initial project plan. The student must implement and understand the deployment and observability configurations, independently verify results, and disclose further AI assistance in the final report.
+Docker packages the app; GitHub Actions tests and performs a temporary CI container deployment; Prometheus collects metrics; Grafana visualizes them. No persistent remote deployment is configured. Flask development server and simulated failure endpoint are for local demonstration only.
+
+## Evidence and limitations
+
+Capture actual test output, CI run, Docker containers, API responses, JSON logs, Prometheus target and Grafana queries. Do not claim success until verified. Compare Docker with Podman, GitHub Actions with GitLab CI, and Prometheus with other monitoring systems. AI assisted in generating this starter; review and adapt configurations yourself and disclose assistance in the report. Centralized logging (Loki) and a report are not included.
